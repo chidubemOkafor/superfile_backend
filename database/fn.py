@@ -13,21 +13,21 @@ def create_user(phone: str, vault_url: str):
 
         user = find_user_phone(phone)
         if user:
+            print(user)
             return user
-        
-        print(2)
         
         user_id = str(uuid.uuid4())
         
-        d_create_vault(user_id,vault_url)
-        print(3)
-        
         cursor.execute('INSERT INTO User (phone, user_id, active_vault_url) values (?, ?, ?)', (phone, user_id, vault_url))
         connection.commit()
-        print(4)
+
+        d_create_vault(user_id,vault_url)
+
         cursor.execute("SELECT * FROM User WHERE phone = ?", (phone,))
         print("successfully created user")
-        return cursor.fetchone()
+        user = cursor.fetchone()
+        print(user)
+        return parse_user(user)
 
     except Exception as e:
         connection.rollback()
@@ -36,7 +36,8 @@ def create_user(phone: str, vault_url: str):
 def find_user_phone(phone):
     cursor.execute("SELECT * FROM User WHERE phone = ?", (phone,))
     user = cursor.fetchone()
-    return user
+    print(f"user: {parse_user(user)}")
+    return  parse_user(user)
 
 def create_file(metadata, user_id, file_id, key):
     """Create a file record in the database"""
@@ -49,19 +50,17 @@ def create_file(metadata, user_id, file_id, key):
     
     try:
         active_vault = get_active_vault(user_id)
-
-        vault = check_vault_exists(active_vault, by="url")
-        if vault is None:
-            raise Exception("Vault does not exist")
-               
+        encode_vault = bytes(active_vault, "utf-8")
+        vault = check_vault_exists(encode_vault, by="url")
+        print(f"vault: {vault}")
+        if vault == None:
+            raise Exception("Vault does not exist")   
         cursor.execute("""
             INSERT INTO File (file_id, key, metadata, vault_id, status) 
             VALUES (?, ?, ?, ?, ?)
         """, (file_id, key, metadata, vault[1], "FINISHED"))
-        
         connection.commit()
         print(f"File {file_id} created successfully")
-        
     except sqlite3.IntegrityError as e:
         connection.rollback()
         if "UNIQUE constraint failed" in str(e):
@@ -88,11 +87,10 @@ def update_file(file_id, metadata):
     return True
 
 def find_files(user_id: str):
-    active_vault = get_active_vault(user_id)
-    vault_url: str = active_vault[1]
-    vault = check_vault_exists(vault_url, by="url")
+    vault_url: str = get_active_vault(user_id)
+    encoded_vault_url = bytes(vault_url, "utf-8")
+    vault = check_vault_exists(encoded_vault_url, by="url")
     vault_id = vault[1]
-
     cursor.execute("SELECT * FROM File WHERE vault_id = ?", (vault_id,))
     rows = cursor.fetchall()
 
@@ -143,7 +141,9 @@ def d_create_vault(user_id: str, vault_url: str) -> str:
     Raises an exception if the vault already exists or user is invalid.
     Returns the vault_id of the newly created vault.
     """
-    check_user_by_id(user_id)
+    user = check_user_by_id(user_id)
+    if user == None:
+        raise Exception("This user does not exists")
     try:
         if check_vault_exists(vault_url, by="url"):
             raise Exception(f"Vault with url '{vault_url}' already exists")
@@ -189,7 +189,7 @@ def activate_vault(user_id: str, vault_url: str) -> str:
             raise Exception("You don not have this vault")
         
         cursor.execute(
-            "UPDATE User SET active_vault = ? WHERE user_id = ?",
+            "UPDATE User SET active_vault_url = ? WHERE user_id = ?",
             (vault_url, user_id)
         )
         connection.commit()
@@ -198,16 +198,24 @@ def activate_vault(user_id: str, vault_url: str) -> str:
     except Exception as e:
         connection.rollback()
         raise e
-
+    
 def fetch_vaults(user_id: str) -> list[dict]:
-    check_user_by_id(user_id)
+    user = check_user_by_id(user_id)
+    if user == None:
+        raise Exception("This user does not exists")
 
     cursor.execute("SELECT vault_id, vault_url FROM Vault WHERE user_id = ?", (user_id,))
     rows = cursor.fetchall()
 
-    vaults = [{"vault_id": row[0], "vault_url": row[1]} for row in rows]
-    return vaults
+    vaults = []
+    for row in rows:
+        vaults.append({
+            "vault_id": row[0],
+            "vault_url": row[1]
+        })
     
+    return parse_bytes_fields(vaults, ["vault_url"])
+
 def d_remove_vault(user_id: str, vault_url: str):
     """
     Remove a vault belonging to a user.
@@ -220,7 +228,9 @@ def d_remove_vault(user_id: str, vault_url: str):
         if not vault_url:
             raise Exception("vault_url is required")
         
-        check_user_by_id(user_id) 
+        user = check_user_by_id(user_id) 
+        if user == None:
+            raise Exception("This user does not exists")
 
         active_vault = get_active_vault(user_id)
         if vault_url == active_vault:
@@ -249,27 +259,64 @@ def d_remove_vault(user_id: str, vault_url: str):
         raise e
 
 def get_active_vault(user_id: str):
-    row = check_user_by_id(user_id)    
-    active_vault = row[2]   
+    row = check_user_by_id(user_id)  
+    if row is None:
+        raise Exception("This user does not exist")
+
+    active_vault = row[2]
+    if isinstance(active_vault, bytes):
+        active_vault = active_vault.decode("utf-8")
+
     return active_vault
 
+
 def check_user_by_id(user_id: str):
-    cursor.execute("SELECT 1 FROM User WHERE user_id = ?", (user_id,))
+    cursor.execute("SELECT * FROM User WHERE user_id = ?", (user_id,))
     row = cursor.fetchone()
     if not row:
-        raise Exception(f"User with user_id '{user_id}' does not exist. Create user first.")
+        return None
     return row
 
 def check_vault_exists(value: str, by: str = "id"):
     """
-    Check if a vault exists in the Vault table by either vault_id or vault_url.
-    by: "id" or "url"
+    Return the vault row if it exists, otherwise None.
     """
     if by == "id":
-        cursor.execute("SELECT 1 FROM Vault WHERE vault_id = ?", (value,))
+        cursor.execute("SELECT * FROM Vault WHERE vault_id = ?", (value,))
     elif by == "url":
-        cursor.execute("SELECT 1 FROM Vault WHERE vault_url = ?", (value,))
+        cursor.execute("SELECT * FROM Vault WHERE vault_url = ?", (value,))
     else:
         raise ValueError("Invalid 'by' parameter. Use 'id' or 'url'.")
 
-    return cursor.fetchone() is not None
+    row = cursor.fetchone()
+    return row
+
+# CREATE TABLE IF NOT EXISTS User (
+#     id INTEGER PRIMARY KEY AUTOINCREMENT,
+#     user_id TEXT NOT NULL UNIQUE,
+#     active_vault_url TEXT NOT NULL,
+#     phone TEXT NOT NULL
+# )
+
+def parse_user(user):
+    user_dict = {
+        "id": user[0],
+        "user_id": user[1],
+        "active_vault_url": user[2],
+        "phone": user[3]
+    }
+    return user_dict
+
+def parse_bytes_fields(data, fields):
+    """
+    Converts bytes fields in a list of dicts to strings.
+    
+    Args:
+        data: list of dicts (from DB)
+        fields: list of field names to decode
+    """
+    for item in data:
+        for field in fields:
+            if field in item and isinstance(item[field], bytes):
+                item[field] = item[field].decode('utf-8')
+    return data

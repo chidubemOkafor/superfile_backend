@@ -10,7 +10,7 @@ async def decode_jwt_middleware():
     public_routes = [
         "/",
         "/auth/validatenumber", 
-        "/auth/two_steps_verification",
+        "/auth/two_step_verification",
         "/auth/logout",
         "/auth/token",
         "/file/chunk_size",

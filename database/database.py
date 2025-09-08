@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS Vault (
     vault_id TEXT NOT NULL UNIQUE,
     user_id TEXT NOT NULL,
     vault_url TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    access_hash TEXT NOT NULL,   
+    title TEXT NOT NULL,     
     FOREIGN KEY (user_id) REFERENCES User(user_id) ON DELETE CASCADE
 )
 """)

@@ -53,6 +53,7 @@ async def delete_chunks(message_ids: Union[List[int], int], user_id):
     """Delete one or more Telegram messages by their message_id(s) using Telethon."""
 
     entity = await get_channel_entity(user_id)
+
     if not entity:
         raise RuntimeError(f"No active vault set for user {user_id}")
 

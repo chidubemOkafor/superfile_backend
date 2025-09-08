@@ -79,6 +79,7 @@ async def process_file():
             create_file(file_id=fileId, metadata=json.dumps(metadata_dict), user_id=user_id, key=key)
             r.delete(f"key:{user_id}:{fileId}")
             r.delete(f"{user_id}:{fileId}")
+           
 
             return jsonify({"status": "ok", "message": "success"}), 200
                                     
@@ -95,6 +96,7 @@ async def files():
     user_id = g.user['user_id']
     try:
         files = find_files(user_id=user_id)
+        print(f"files: {files}")
         return jsonify({"status": "ok", "files": files}), 200
     except Exception as e:
         return jsonify({"errors": str(e)}), 500
@@ -159,15 +161,13 @@ async def delete():
         message_ids = [int(chunk["telegram_file_id"]) for chunk in chunks]
 
         deleted = delete_metadata_by_id(file_id)
-
         if not deleted:
             return jsonify({"error": "file not found"}), 404
-
-        deleted_chunks = await delete_chunks(message_ids)
+        
+        deleted_chunks = await delete_chunks(message_ids, user_id)
 
         if deleted_chunks:
             return jsonify({"message": "file has been deleted successfully"}), 200
-        
     except ValueError as ve:
         print("Invalid input:", ve)
         return jsonify({"Invalid input": str(ve)}), 500
