@@ -1,4 +1,6 @@
 \.env
 .vscode
 session_name.session
-./superfile.db
+database/superfile.db
+__pycache__/
+*.pyc

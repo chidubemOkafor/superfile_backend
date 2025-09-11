@@ -1,9 +1,10 @@
 from .database import cursor, connection
+from telethon.tl.types import InputPeerChannel
 import uuid
 import json
 import sqlite3
 
-def create_user(phone: str, vault_url: str):
+async def create_user(phone: str, vault_url: str):
     try:
         if not phone:
             raise Exception("phone is required")
@@ -13,20 +14,15 @@ def create_user(phone: str, vault_url: str):
 
         user = find_user_phone(phone)
         if user:
-            print(user)
             return user
         
         user_id = str(uuid.uuid4())
-        
         cursor.execute('INSERT INTO User (phone, user_id, active_vault_url) values (?, ?, ?)', (phone, user_id, vault_url))
         connection.commit()
-
-        d_create_vault(user_id,vault_url)
-
+        await d_create_vault(user_id,vault_url)
         cursor.execute("SELECT * FROM User WHERE phone = ?", (phone,))
         print("successfully created user")
         user = cursor.fetchone()
-        print(user)
         return parse_user(user)
 
     except Exception as e:
@@ -36,7 +32,8 @@ def create_user(phone: str, vault_url: str):
 def find_user_phone(phone):
     cursor.execute("SELECT * FROM User WHERE phone = ?", (phone,))
     user = cursor.fetchone()
-    print(f"user: {parse_user(user)}")
+    if user == None:
+        return user
     return  parse_user(user)
 
 def create_file(metadata, user_id, file_id, key):
@@ -60,7 +57,6 @@ def create_file(metadata, user_id, file_id, key):
             VALUES (?, ?, ?, ?, ?)
         """, (file_id, key, metadata, vault[1], "FINISHED"))
         connection.commit()
-        print(f"File {file_id} created successfully")
     except sqlite3.IntegrityError as e:
         connection.rollback()
         if "UNIQUE constraint failed" in str(e):
@@ -135,25 +131,34 @@ def delete_metadata_by_id(file_id):
 
     return file
 
-def d_create_vault(user_id: str, vault_url: str) -> str:
+async def d_create_vault(user_id: str, vault_url: str) -> str:
     """
     Create a new vault for a given user.
     Raises an exception if the vault already exists or user is invalid.
     Returns the vault_id of the newly created vault.
     """
+    from services.vault.channel_service import create_channel_entity 
+
     user = check_user_by_id(user_id)
-    if user == None:
-        raise Exception("This user does not exists")
+    if user is None:
+        raise Exception("This user does not exist")
+
     try:
         if check_vault_exists(vault_url, by="url"):
             raise Exception(f"Vault with url '{vault_url}' already exists")
         
         vault_id = str(uuid.uuid4())
-        
+
+        entity = await create_channel_entity(vault_url, user_id)
+
+        channel_id = entity.id
+        access_hash = entity.access_hash
+        title = entity.title
+
         cursor.execute("""
-            INSERT INTO Vault (vault_id, user_id, vault_url) 
-            VALUES (?, ?, ?)
-        """, (vault_id, user_id, vault_url))
+            INSERT INTO Vault (vault_id, user_id, vault_url, channel_id, access_hash, title) 
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (vault_id, user_id, vault_url, channel_id, access_hash, title))
         
         connection.commit()
         print(f"Vault with id: {vault_id} created successfully")
@@ -168,7 +173,7 @@ def d_create_vault(user_id: str, vault_url: str) -> str:
             raise Exception(f"Database integrity error: {e}")
     except Exception as e:
         connection.rollback()
-        raise e
+        raise
 
 def activate_vault(user_id: str, vault_url: str) -> str:
     try:
@@ -204,17 +209,35 @@ def fetch_vaults(user_id: str) -> list[dict]:
     if user == None:
         raise Exception("This user does not exists")
 
-    cursor.execute("SELECT vault_id, vault_url FROM Vault WHERE user_id = ?", (user_id,))
+    cursor.execute("SELECT vault_id, vault_url, title FROM Vault WHERE user_id = ?", (user_id,))
     rows = cursor.fetchall()
+
+    print(f"rows: {rows}")
 
     vaults = []
     for row in rows:
         vaults.append({
             "vault_id": row[0],
-            "vault_url": row[1]
+            "vault_url": row[1],
+            "title": row[2]
         })
     
     return parse_bytes_fields(vaults, ["vault_url"])
+
+def fetch_vault_entity(user_id: str):
+    active_vault_url = get_active_vault(user_id)
+
+    cursor.execute("SELECT channel_id, access_hash FROM Vault WHERE TRIM(vault_url) = ?",(active_vault_url,))
+    vault = cursor.fetchone() 
+
+    if not vault:
+        raise Exception("this vault does not exist")
+    
+    channel_id = int(vault[0])
+    access_hash = int(vault[1])
+    
+    return InputPeerChannel(channel_id=channel_id, access_hash=access_hash)
+    
 
 def d_remove_vault(user_id: str, vault_url: str):
     """
@@ -269,7 +292,6 @@ def get_active_vault(user_id: str):
 
     return active_vault
 
-
 def check_user_by_id(user_id: str):
     cursor.execute("SELECT * FROM User WHERE user_id = ?", (user_id,))
     row = cursor.fetchone()
@@ -290,13 +312,6 @@ def check_vault_exists(value: str, by: str = "id"):
 
     row = cursor.fetchone()
     return row
-
-# CREATE TABLE IF NOT EXISTS User (
-#     id INTEGER PRIMARY KEY AUTOINCREMENT,
-#     user_id TEXT NOT NULL UNIQUE,
-#     active_vault_url TEXT NOT NULL,
-#     phone TEXT NOT NULL
-# )
 
 def parse_user(user):
     user_dict = {

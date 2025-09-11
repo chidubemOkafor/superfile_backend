@@ -12,7 +12,7 @@ async def create_vault():
     user_id = g.user['user_id']
     try:
         encoded_vault_url = bytes(vault_url, "utf-8")
-        store = d_create_vault(user_id, encoded_vault_url)
+        store = await d_create_vault(user_id, encoded_vault_url)
         if store is None:
             return jsonify({"error": "error uploading to database"})
         

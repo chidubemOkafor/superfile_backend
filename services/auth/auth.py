@@ -66,7 +66,7 @@ async def verify_token():
         
         if not phone_hash:
             return jsonify({"error": "Verification session expired or invalid"}), 400
-            
+
         if isinstance(phone_hash, bytes):
             phone_hash = phone_hash.decode('utf-8')
 
@@ -80,7 +80,7 @@ async def verify_token():
         r.delete(phone_hash_key)
         r.delete(f"code_attempts:{phone}")
 
-        token = generate_user_token(phone, vault_utl)
+        token = await generate_user_token(phone, vault_utl)
 
         return jsonify({
             "message": "Authentication successful",
@@ -118,8 +118,9 @@ async def two_step_verification():
         await client.sign_in(password=validate_password.password)
         
         phone = validate_password.phone
-        vault_url = r.get(phone)
-        token = generate_user_token(phone, vault_url)
+        vault_url = r.get(f"auth:{phone}")
+       
+        token = await generate_user_token(phone, vault_url)
         r.delete(f"auth:{phone}")
 
         return jsonify({
@@ -158,15 +159,17 @@ async def logout():
         print(f"Error in logout: {str(e)}")
         return jsonify({"error": "Logout failed"}), 500
 
-def generate_user_token(phone, vault_url=None):
+async def generate_user_token(phone, vault_url=None):
     """Generate token for user, creating user record if necessary"""
     try:
+        
         user = find_user_phone(phone)
-        
+        print(f"user: {user}")
         if not user:
-            user = create_user(phone, vault_url)
+            print(1)
+            user = await create_user(phone, vault_url)
             print(f"userrr: {user}")
-        
+        print('dubem')
         if not user or len(user) < 3:
             raise ValueError("Invalid user data returned")
             

@@ -1,0 +1,42 @@
+{
+  "id": 7,
+  "file_id": "2569970xc49e7fb68bd9de8555c89e6ff142cf57e00cb771",
+  "key": "b'S+rMsOINs8pL08iLwEUNhoiLbyYLSRN/Jy1xJApGT+w='",
+  "metadata": {
+    "file_id": "2569970xc49e7fb68bd9de8555c89e6ff142cf57e00cb771",
+    "file_name": "04 - Hakuna Matata (4).mp3",
+    "file_size": 2569970,
+    "split_size": 1048576,
+    "status": "finished",
+    "encryption": "AES-GCM",
+    "chunks": [
+      {
+        "index": 0,
+        "nonce": "JaNKBAbhZMIX4XR3",
+        "size": 1048576,
+        "telegram_file_id": 330,
+        "created_at": "2025-09-10T09:35:30.913129+00:00",
+        "chunk_uuid": "adb6fce8-356d-4de7-b549-2d40958e9c29"
+      },
+      {
+        "index": 1,
+        "nonce": "+dex6MLj+9HtTINt",
+        "size": 1048576,
+        "telegram_file_id": 331,
+        "created_at": "2025-09-10T09:35:36.749193+00:00",
+        "chunk_uuid": "f00f52eb-f4cc-4594-9f33-dd33aa89a694"
+      },
+      {
+        "index": 2,
+        "nonce": "GzHrjWWgzaEW/+ky",
+        "size": 472818,
+        "telegram_file_id": 332,
+        "created_at": "2025-09-10T09:35:38.984410+00:00",
+        "chunk_uuid": "e42e903f-95d5-4f4d-b414-a4323f6a9a49"
+      }
+    ],
+    "n_of_chunks": 3
+  },
+  "user_id": "117332a7-668f-43f0-a777-6328d8add1f2",
+  "status": "FINISHED"
+}

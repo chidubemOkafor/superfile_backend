@@ -1,0 +1,202 @@
+{
+  "id": 2,
+  "file_id": "22841474x8d5fe5256ead5bee0bdb70039ebee7c80644c756",
+  "key": "b'eiGUB+EgccCmvtBOTzNtSmytm92XLy0Pr5z7Lfn7Tow='",
+  "metadata": {
+    "chunks": [
+      {
+        "index": 0,
+        "nonce": "Gp9eTQpgFgmMnfvb",
+        "size": 108073,
+        "telegram_file_id": 254,
+        "created_at": "2025-09-09T04:40:27.314646+00:00",
+        "chunk_uuid": "c6e9862a-da31-4509-8102-b0b60a8241b2"
+      },
+      {
+        "index": 0,
+        "nonce": "3zoIUn4sdf2LnO7k",
+        "size": 1048576,
+        "telegram_file_id": 255,
+        "created_at": "2025-09-09T04:41:05.192874+00:00",
+        "chunk_uuid": "075448ba-bc3b-48db-9cbe-a66ffcf0f15e"
+      },
+      {
+        "index": 1,
+        "nonce": "IPlx26JlUsADRufO",
+        "size": 1048576,
+        "telegram_file_id": 256,
+        "created_at": "2025-09-09T04:41:08.167354+00:00",
+        "chunk_uuid": "aa091029-59ab-43a1-acb6-2fcd4213b5c2"
+      },
+      {
+        "index": 2,
+        "nonce": "fzPr+Q9yTnmwOjSG",
+        "size": 1048576,
+        "telegram_file_id": 257,
+        "created_at": "2025-09-09T04:41:10.788222+00:00",
+        "chunk_uuid": "a0f6cfe6-bf07-45be-bfda-04820db1a31b"
+      },
+      {
+        "index": 3,
+        "nonce": "DafQCFyPMit0ijiR",
+        "size": 1048576,
+        "telegram_file_id": 258,
+        "created_at": "2025-09-09T04:41:13.654024+00:00",
+        "chunk_uuid": "a4555aaf-aa9e-4a49-8bf1-7245c8ab83e4"
+      },
+      {
+        "index": 4,
+        "nonce": "MrJQISt/DvZbyWM+",
+        "size": 1048576,
+        "telegram_file_id": 259,
+        "created_at": "2025-09-09T04:41:16.376206+00:00",
+        "chunk_uuid": "18dba9a2-66ec-489c-a65e-3f25b800e9f4"
+      },
+      {
+        "index": 5,
+        "nonce": "6mGRY1YKoZec9dT1",
+        "size": 1048576,
+        "telegram_file_id": 260,
+        "created_at": "2025-09-09T04:41:19.144714+00:00",
+        "chunk_uuid": "19465bbb-ff0f-4815-a4b9-02d36badcfde"
+      },
+      {
+        "index": 6,
+        "nonce": "VWXCbZmOHFIMOj0f",
+        "size": 1048576,
+        "telegram_file_id": 261,
+        "created_at": "2025-09-09T04:41:21.661367+00:00",
+        "chunk_uuid": "2698885c-b783-4b50-adff-c11337b3ac9f"
+      },
+      {
+        "index": 7,
+        "nonce": "oHuMsKf+ZyVJ3+W5",
+        "size": 1048576,
+        "telegram_file_id": 262,
+        "created_at": "2025-09-09T04:41:25.023558+00:00",
+        "chunk_uuid": "1d2b0266-e5e7-481d-8c5b-415510ca7928"
+      },
+      {
+        "index": 8,
+        "nonce": "4Rw38l+hPPK8WDti",
+        "size": 1048576,
+        "telegram_file_id": 263,
+        "created_at": "2025-09-09T04:41:28.223541+00:00",
+        "chunk_uuid": "7a3ca42f-a0fa-48d9-b4b0-04d0ceb5223d"
+      },
+      {
+        "index": 9,
+        "nonce": "z32bwPGYVSwgv2VG",
+        "size": 1048576,
+        "telegram_file_id": 264,
+        "created_at": "2025-09-09T04:41:31.234369+00:00",
+        "chunk_uuid": "ad64dd51-3a20-479e-873a-cec07c32d2a6"
+      },
+      {
+        "index": 10,
+        "nonce": "l36IEN7ACOlpeGgK",
+        "size": 1048576,
+        "telegram_file_id": 265,
+        "created_at": "2025-09-09T04:41:34.034182+00:00",
+        "chunk_uuid": "8d47acb1-abb5-4487-8d44-40f59a631632"
+      },
+      {
+        "index": 11,
+        "nonce": "gg4PmeIgOB+MuSrR",
+        "size": 1048576,
+        "telegram_file_id": 266,
+        "created_at": "2025-09-09T04:41:37.000622+00:00",
+        "chunk_uuid": "7079678c-0507-4da3-b779-61a901f93450"
+      },
+      {
+        "index": 12,
+        "nonce": "noSFhdb29X0X5+Kq",
+        "size": 1048576,
+        "telegram_file_id": 267,
+        "created_at": "2025-09-09T04:41:40.075980+00:00",
+        "chunk_uuid": "234aef02-b6c9-40bc-8e7b-ae7dff2c499d"
+      },
+      {
+        "index": 13,
+        "nonce": "IlVF8iifFK5fuwRL",
+        "size": 1048576,
+        "telegram_file_id": 268,
+        "created_at": "2025-09-09T04:41:43.183177+00:00",
+        "chunk_uuid": "f7ce09d6-24f6-4545-acc0-55cdba505f19"
+      },
+      {
+        "index": 14,
+        "nonce": "QVgDjygDS6/tUiLO",
+        "size": 1048576,
+        "telegram_file_id": 269,
+        "created_at": "2025-09-09T04:41:45.873191+00:00",
+        "chunk_uuid": "633c9acd-97fc-428b-950a-a722692ac604"
+      },
+      {
+        "index": 15,
+        "nonce": "/tDoy+ioAMqU6aGu",
+        "size": 1048576,
+        "telegram_file_id": 270,
+        "created_at": "2025-09-09T04:41:48.575890+00:00",
+        "chunk_uuid": "68645876-7c70-4c23-a422-8e2f2e58e490"
+      },
+      {
+        "index": 16,
+        "nonce": "mgAkFkGZUPyKjHEh",
+        "size": 1048576,
+        "telegram_file_id": 271,
+        "created_at": "2025-09-09T04:41:51.628723+00:00",
+        "chunk_uuid": "371e0ecb-1e6f-4457-9f84-56d189172050"
+      },
+      {
+        "index": 17,
+        "nonce": "E4xWuGbD18ocSI6E",
+        "size": 1048576,
+        "telegram_file_id": 272,
+        "created_at": "2025-09-09T04:41:54.533489+00:00",
+        "chunk_uuid": "7295bd5d-581f-4fa1-ad68-07f9e29ed16f"
+      },
+      {
+        "index": 18,
+        "nonce": "iRWYM0Ml/6JCv/Dv",
+        "size": 1048576,
+        "telegram_file_id": 273,
+        "created_at": "2025-09-09T04:41:57.395550+00:00",
+        "chunk_uuid": "9377a63a-f6c8-476b-8386-4fcfc322a636"
+      },
+      {
+        "index": 19,
+        "nonce": "7HC76T8fyLes9k+v",
+        "size": 1048576,
+        "telegram_file_id": 274,
+        "created_at": "2025-09-09T04:42:00.316161+00:00",
+        "chunk_uuid": "e4c26ec1-968e-4aea-8569-d303ea9601c2"
+      },
+      {
+        "index": 20,
+        "nonce": "TbSihiK0dqz+t0w5",
+        "size": 1048576,
+        "telegram_file_id": 275,
+        "created_at": "2025-09-09T04:42:03.423674+00:00",
+        "chunk_uuid": "14c7b004-bbbf-4cef-a870-622f0505b710"
+      },
+      {
+        "index": 21,
+        "nonce": "wdOS11btuMIgbW3X",
+        "size": 821378,
+        "telegram_file_id": 276,
+        "created_at": "2025-09-09T04:42:05.701429+00:00",
+        "chunk_uuid": "b237fa51-7c59-401d-a687-471fa81dc160"
+      }
+    ],
+    "file_id": "22841474x8d5fe5256ead5bee0bdb70039ebee7c80644c756",
+    "file_name": "4916-transistor-illustration-playstation_4-fiction-black_hair-7680x4320.jpg",
+    "file_size": 22841474,
+    "split_size": 1048576,
+    "status": "finished",
+    "encryption": "AES-GCM",
+    "n_of_chunks": 22
+  },
+  "user_id": "89dcb66f-0ec2-4452-b39f-0b0765691ed6",
+  "status": "FINISHED"
+}

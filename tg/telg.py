@@ -7,7 +7,9 @@ import io
 async def upload_file(chunk: bytes, file_id, index, filename, user_id):
     """Sends encrypted chunk bytes to a Telegram channel"""
     try:
+        print(1)
         entity = await get_channel_entity(user_id)
+        print(f"entity: {entity}")
         if not entity:
             raise RuntimeError(f"No active vault set for user {user_id}")
         

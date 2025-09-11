@@ -11,8 +11,6 @@ import math
 import base64
 
 file_bp = Blueprint("file", __name__, url_prefix="/file")
-metadata = {}
-metadata["chunks"] = []
 
 @file_bp.route("/file_exists", methods=['GET'])
 async def check_file_exists():
@@ -25,10 +23,8 @@ async def check_file_exists():
     except Exception as e:
         return jsonify(f"errors: {str(e)}"), 500
 
-
 @file_bp.route("/upload", methods=['POST'])
 async def process_file():
-    """this handles file upload"""
     try:
         user_id = g.user['user_id']
         
@@ -42,53 +38,70 @@ async def process_file():
         chunk_size = int(forms.get("chunkSize"))
         file_size = int(forms.get("fileSize"))
         split_size = int(forms.get("splitSize"))
-        chunk_amount = index + 1
         file_name = forms.get("fileName")
 
-        metadata["file_id"] = fileId
-        metadata["file_name"] = file_name
-        metadata["file_size"] = file_size
-        metadata["split_size"] = split_size
-        metadata["status"] = "pending"
-        metadata["encryption"] = "AES-GCM"
-        metadata["n_of_chunks"] = chunk_amount
+        data = r.get(f"{user_id}:{fileId}")
+        if data:
+            metadata = json.loads(data)
+        else:
+            metadata = {
+                "file_id": fileId,
+                "file_name": file_name,
+                "file_size": file_size,
+                "split_size": split_size,
+                "status": "pending",
+                "encryption": "AES-GCM",
+                "chunks": []
+            }
 
         encoding = Encode(user_id, fileId)
         nonce, encrypted = encoding.encrypt(chunk.read())
 
-        print(f"fileId: {fileId}")
-        uploaded = await upload_file(chunk=encrypted,file_id=fileId,filename=file_name,index=index,user_id=user_id)
+        uploaded = await upload_file(
+            chunk=encrypted, file_id=fileId, filename=file_name, index=index, user_id=user_id
+        )
 
-        metadata["chunks"].append({"index": index, "nonce": base64.b64encode(nonce).decode(), "size": chunk_size, "telegram_file_id": uploaded.id, "created_at": datetime.now(timezone.utc).isoformat(), "chunk_uuid": unique_chunk_id})
+        metadata["chunks"] = [c for c in metadata["chunks"] if c["index"] != index]
+
+        metadata["chunks"].append({
+            "index": index,
+            "nonce": base64.b64encode(nonce).decode(),
+            "size": chunk_size,
+            "telegram_file_id": uploaded.id,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "chunk_uuid": unique_chunk_id
+        })
+
+        metadata["chunks"].sort(key=lambda c: c["index"])
+
+        ideal_chunk_amount = math.ceil(file_size / split_size)
+        metadata["n_of_chunks"] = ideal_chunk_amount
+
         r.set(f"{user_id}:{fileId}", json.dumps(metadata))
 
-        ideal_chunk_amount = math.ceil(file_size / size_to_byte())
-        if chunk_amount == ideal_chunk_amount:
-            data = r.get(f"{user_id}:{fileId}")
+        if index + 1 == ideal_chunk_amount:
             key = r.get(f"key:{user_id}:{fileId}")
 
-            if not data:
-                raise Exception("File metadata not found in Redis")
             if not key:
                 raise Exception("File key not found in Redis")
             
-            metadata_dict = json.loads(data)
-            metadata_dict["status"] = 'finished'
+            metadata["status"] = "finished"
 
-            print(f"chunk: {metadata_dict}")
-            create_file(file_id=fileId, metadata=json.dumps(metadata_dict), user_id=user_id, key=key)
             r.delete(f"key:{user_id}:{fileId}")
             r.delete(f"{user_id}:{fileId}")
-           
+
+            print(f"Final metadata: {metadata}")
+            create_file(file_id=fileId, metadata=json.dumps(metadata), user_id=user_id, key=key)
 
             return jsonify({"status": "ok", "message": "success"}), 200
                                     
-        return jsonify({"status": "ok", "chunk_idex": index})
+        return jsonify({"status": "ok", "chunk_index": index}), 200
     
     except RuntimeError as re:
         print("Uploading failed:", re)
         return jsonify({"Uploading failed": str(re)}), 500
     except Exception as e:
+        print("Error:", e)
         return jsonify({"errors": str(e)}), 500
     
 @file_bp.route("/files", methods=['GET'])
@@ -111,17 +124,29 @@ async def download():
     
     try:
         file = find_file_by_id(file_id=file_id)
+
+        if not file:
+            return jsonify({"error": f"File with id {file_id} not found"}), 404
+        
         if file["status"] != 'FINISHED':
             return jsonify({"message": "you can only download finished file"}), 400
         
         key = file["key"]
         chunks = file["metadata"]["chunks"]
         file_name = file["metadata"]["file_name"]
+        # Debug: save metadata for inspection
+        with open("metadata.json", "w") as f:
+            f.write(json.dumps(file, indent=2, default=str))
 
         async def file_generator():
             for chunk in chunks:
-                chunk_bytes = await download_chunk(chunk["telegram_file_id"], key, chunk["nonce"], user_id)
-
+                print(f"Downloading chunk {chunk['index']}...")
+                chunk_bytes = await download_chunk(
+                    chunk["telegram_file_id"], 
+                    key, 
+                    chunk["nonce"], 
+                    user_id
+                )
                 if chunk_bytes:
                     yield chunk_bytes
 
@@ -138,7 +163,9 @@ async def download():
         print("Downloading failed:", re)
         return jsonify({"Downloading failed": str(re)}), 500
     except Exception as e:
+        print("Error:", e)
         return jsonify({"errors": str(e)}), 500
+
     
 @file_bp.route("/delete", methods=['DELETE'])
 async def delete():
