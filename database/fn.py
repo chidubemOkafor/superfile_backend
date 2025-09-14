@@ -19,7 +19,14 @@ async def create_user(phone: str, vault_url: str):
         user_id = str(uuid.uuid4())
         cursor.execute('INSERT INTO User (phone, user_id, active_vault_url) values (?, ?, ?)', (phone, user_id, vault_url))
         connection.commit()
-        await d_create_vault(user_id,vault_url)
+
+        active_vault_url = await d_create_vault(user_id,vault_url)
+
+        if active_vault_url == None:
+            print("active vault failed to set")
+
+        print(f"active_vault_url: {active_vault_url}")
+
         cursor.execute("SELECT * FROM User WHERE phone = ?", (phone,))
         print("successfully created user")
         user = cursor.fetchone()
@@ -29,12 +36,23 @@ async def create_user(phone: str, vault_url: str):
         connection.rollback()
         raise e
 
-def find_user_phone(phone):
-    cursor.execute("SELECT * FROM User WHERE phone = ?", (phone,))
+def find_user_phone(user_id):
+    cursor.execute("SELECT * FROM User WHERE user_id = ?", (user_id,))
     user = cursor.fetchone()
     if user == None:
         return user
     return  parse_user(user)
+
+def load_session(user_id):
+    conn = sqlite3.connect("sessions.db")
+    cursor = conn.cursor()
+    cursor.execute("SELECT session FROM User WHERE user_id = ?", (user_id,))
+    row = cursor.fetchone()
+    return row[0] if row else None
+
+def save_session(user_id, session_string):
+    cursor.execute("UPDATE User SET session = ? WHERE user_id = ?", (session_string, user_id))
+    connection.commit()
 
 def create_file(metadata, user_id, file_id, key):
     """Create a file record in the database"""
@@ -83,12 +101,20 @@ def update_file(file_id, metadata):
     return True
 
 def find_files(user_id: str):
+    print(1)
     vault_url: str = get_active_vault(user_id)
+    print(2)
     encoded_vault_url = bytes(vault_url, "utf-8")
     vault = check_vault_exists(encoded_vault_url, by="url")
+    print(f"vault: {vault}")
+    print(3) 
     vault_id = vault[1]
+    print(f"vault_id: {vault[1]}")
     cursor.execute("SELECT * FROM File WHERE vault_id = ?", (vault_id,))
+    print(4) 
     rows = cursor.fetchall()
+
+    print(f"vault: {type(vault)}")
 
     files = []
     for row in rows:
@@ -148,8 +174,8 @@ async def d_create_vault(user_id: str, vault_url: str) -> str:
             raise Exception(f"Vault with url '{vault_url}' already exists")
         
         vault_id = str(uuid.uuid4())
-
-        entity = await create_channel_entity(vault_url, user_id)
+        decoded_vault_url = vault_url.decode("utf-8")
+        entity = await create_channel_entity(decoded_vault_url, user_id)
 
         channel_id = entity.id
         access_hash = entity.access_hash

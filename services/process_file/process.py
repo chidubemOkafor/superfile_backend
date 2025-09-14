@@ -1,4 +1,4 @@
-from quart import Blueprint, request, jsonify, g, Response
+from quart import Blueprint, request, jsonify, g, Response, stream_with_context
 from utils.size_to_byte import size_to_byte
 from utils.encrypt_chunk import Encode
 from datetime import datetime, timezone
@@ -132,29 +132,39 @@ async def download():
             return jsonify({"message": "you can only download finished file"}), 400
         
         key = file["key"]
-        chunks = file["metadata"]["chunks"]
-        file_name = file["metadata"]["file_name"]
-        # Debug: save metadata for inspection
+        metadata = file["metadata"]
+        chunks = metadata["chunks"]
+        file_name = metadata["file_name"]
+        file_size = metadata["file_size"]
+
         with open("metadata.json", "w") as f:
             f.write(json.dumps(file, indent=2, default=str))
 
         async def file_generator():
             for chunk in chunks:
-                print(f"Downloading chunk {chunk['index']}...")
-                chunk_bytes = await download_chunk(
-                    chunk["telegram_file_id"], 
-                    key, 
-                    chunk["nonce"], 
-                    user_id
-                )
-                if chunk_bytes:
-                    yield chunk_bytes
+                try:
+                    chunk_bytes = await download_chunk(
+                        chunk["telegram_file_id"], 
+                        key, 
+                        chunk["nonce"], 
+                        user_id
+                    )
+                    if chunk_bytes:
+                        yield chunk_bytes
+                except Exception as e:
+                    print("Chunk download failed:", e)
+                    break
 
         headers = {
-            "Content-Disposition": f"attachment; filename={file_name}"
+            "Content-Disposition": f"attachment; filename={file_name}",
+            "Content-Length": str(file_size)
         }
 
-        return Response(file_generator(), headers=headers, mimetype="application/octet-stream")
+        return Response(
+            file_generator(), 
+            headers=headers, 
+            mimetype="application/octet-stream"
+        )
 
     except FileNotFoundError as fe:
         print("File not Found:", fe)
